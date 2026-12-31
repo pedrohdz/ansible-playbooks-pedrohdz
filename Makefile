@@ -37,7 +37,7 @@ $(simple_molecule_targets):
 molecule-destroy:
 	@echo MOLECULE_SCENARIO='$(MOLECULE_SCENARIO)'
 	bash -c 'set -e; \
-		source .venv/bin/activate || exit 0 \
+		source .venv/bin/activate || exit 0; \
 		molecule destroy --scenario-name $(MOLECULE_SCENARIO)'
 
 # TODO - Turn Checkov back on.
