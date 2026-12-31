@@ -7,6 +7,7 @@
 - name: Resolve the real path of the dev user's home
   ansible.builtin.command:
     argv: [realpath, '--', '{{ phdz_sys_dev_user_home_path }}']
+    expand_argument_vars: false
   register: _phdz_sys_dev_user_home_real
   changed_when: false
   check_mode: false
@@ -22,6 +23,8 @@
 - name: Ensure dev user owns all content under home (excluding mount points)
   become: '{{ phdz_defaults_use_become }}'
   ansible.builtin.command:
+    # Paths are literal: do not expand $VARS or ~ in them.
+    expand_argument_vars: false
     argv: >-
       {{ ['find', _phdz_home]
          + _phdz_skip_mounts
