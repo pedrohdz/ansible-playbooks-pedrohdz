@@ -2,58 +2,46 @@
 - name: Gather mount facts
   ansible.builtin.mount_facts:
 
-- name: Find directories under home
+# Why not the find and file modules: ansible.builtin.find walks every mount
+# under home, and looping over its results costs time per entry, even to
+# skip them.  The dev tree is a huge virtiofs mount.  So use find(1):
+#   - mount points under home are pruned, so find never enters them;
+#   - only dirs and regular files with the wrong owner are printed and
+#     chowned, so a converged run does no chown work;
+#   - symlinks are skipped, as before.
+# 'changed' means find printed at least one path.
+- name: Ensure dev user owns all content under home (excluding mount points)
   become: '{{ phdz_defaults_use_become }}'
-  ansible.builtin.find:
-    paths: '{{ phdz_sys_dev_user_home_path }}'
-    recurse: true
-    hidden: true
-    follow: false
-    file_type: directory
-  register: _phdz_sys_dev_user_home_dirs
-
-- name: Find files under home
-  become: '{{ phdz_defaults_use_become }}'
-  ansible.builtin.find:
-    paths: '{{ phdz_sys_dev_user_home_path }}'
-    recurse: true
-    hidden: true
-    follow: false
-    file_type: file
-  register: _phdz_sys_dev_user_home_files
-
-- name: Set ownership on home content (excluding mount points)
+  ansible.builtin.command:
+    argv: >-
+      {{ ['find', _phdz_home]
+         + _phdz_skip_mounts
+         + _phdz_wrong_owner
+         + ['-print', '-exec', 'chown', _phdz_owner, '{}', '+'] }}
+  register: _phdz_sys_dev_user_home_chown
+  changed_when: _phdz_sys_dev_user_home_chown.stdout | length > 0
   vars:
-    _phdz_sys_dev_user_mount_prefix_re: >-
-      {{ (ansible_facts['mount_points'] | default({})).keys()
-         | map('regex_escape')
-         | map('regex_replace', '$', '/')
-         | join('|') }}
-  block:
-    - name: Ensure dev user owns all directories under home (excluding mount points)  # noqa: risky-file-permissions
-      become: '{{ phdz_defaults_use_become }}'
-      ansible.builtin.file:
-        path: '{{ item.path }}'
-        state: directory
-        owner: '{{ phdz_sys_dev_user_home_uid }}'
-        group: '{{ phdz_sys_dev_user_home_gid }}'
-      loop: '{{ _phdz_sys_dev_user_home_dirs.files }}'
-      loop_control:
-        label: '{{ item.path }}'
-      when: >-
-        _phdz_sys_dev_user_mount_prefix_re | length == 0
-        or not (item.path ~ '/') is match(_phdz_sys_dev_user_mount_prefix_re)
+    _phdz_home: '{{ phdz_sys_dev_user_home_path }}'
+    _phdz_uid: '{{ phdz_sys_dev_user_home_uid | string }}'
+    _phdz_gid: '{{ phdz_sys_dev_user_home_gid | string }}'
+    _phdz_owner: '{{ _phdz_uid }}:{{ _phdz_gid }}'
 
-    - name: Ensure dev user owns all files under home (excluding mount points)  # noqa: risky-file-permissions
-      become: '{{ phdz_defaults_use_become }}'
-      ansible.builtin.file:
-        path: '{{ item.path }}'
-        state: file
-        owner: '{{ phdz_sys_dev_user_home_uid }}'
-        group: '{{ phdz_sys_dev_user_home_gid }}'
-      loop: '{{ _phdz_sys_dev_user_home_files.files }}'
-      loop_control:
-        label: '{{ item.path }}'
-      when: >-
-        _phdz_sys_dev_user_mount_prefix_re | length == 0
-        or not (item.path ~ '/') is match(_phdz_sys_dev_user_mount_prefix_re)
+    # Dirs and regular files (not symlinks) with the wrong uid or gid.
+    _phdz_wrong_owner: [
+      '(', -type, d, -o, -type, f, ')',
+      '(', '!', -uid, '{{ _phdz_uid }}', -o, '!', -gid, '{{ _phdz_gid }}', ')',
+    ]
+
+    # Mounts at or under home, from mount_facts.
+    _phdz_mounts: >-
+      {{ (ansible_facts['mount_points'] | default({})).keys()
+         | select('match', (_phdz_home | regex_escape) ~ '(/|$)')
+         | list }}
+
+    # '-path MOUNT -prune -o' for each mount; empty if there are none.
+    _phdz_skip_mounts: >-
+      {%- set ns = namespace(args=[]) -%}
+      {%- for mount in _phdz_mounts -%}
+      {%- set ns.args = ns.args + ['-path', mount, '-prune', '-o'] -%}
+      {%- endfor -%}
+      {{ ns.args }}

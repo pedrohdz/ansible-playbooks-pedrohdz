@@ -1,0 +1,13 @@
+---
+# The container has no Rosetta handler, so the role must leave qemu's x86-64
+# registration alone.  The positive path is not tested here: it unregisters a
+# handler in the kernel's binfmt_misc, which a container shares with its host.
+- name: Stat the qemu x86-64 mask
+  ansible.builtin.stat:
+    path: /etc/binfmt.d/qemu-x86_64.conf
+  register: _phdz_verify_binfmt_mask
+
+- name: Assert there is no mask without a Rosetta handler
+  ansible.builtin.assert:
+    that:
+      - not _phdz_verify_binfmt_mask.stat.exists

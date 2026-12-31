@@ -1,0 +1,132 @@
+---
+# Home ownership is fixed outside mount points and left alone on them, for a
+# tmpfs mount and for a bind mount, and a second run changes nothing.
+- name: Look up the dev user
+  ansible.builtin.getent:
+    database: passwd
+    key: '{{ phdz_sys_dev_user_name }}'
+
+- name: Set the dev user facts
+  ansible.builtin.set_fact:
+    _phdz_verify_home: >-
+      {{ ansible_facts['getent_passwd'][phdz_sys_dev_user_name][4] }}
+    _phdz_verify_uid: >-
+      {{ ansible_facts['getent_passwd'][phdz_sys_dev_user_name][1] }}
+    _phdz_verify_gid: >-
+      {{ ansible_facts['getent_passwd'][phdz_sys_dev_user_name][2] }}
+    _phdz_verify_bind_src: /var/tmp/phdz-verify-bind-src
+
+- name: Check ownership handling around mount points
+  become: true
+  vars:
+    phdz_defaults_use_become: true
+  block:
+    - name: Create the bind mount source outside home
+      ansible.builtin.file:
+        path: '{{ _phdz_verify_bind_src }}'
+        state: directory
+        owner: root
+        group: root
+        mode: '0755'
+
+    - name: Create directories under home, including two mount points
+      ansible.builtin.file:
+        path: '{{ _phdz_verify_home }}/{{ item }}'
+        state: directory
+        owner: root
+        group: root
+        mode: '0755'
+      loop: [verify-plain, verify-tmpfs, verify-bind]
+
+    - name: Mount a tmpfs and a bind mount under home
+      ansible.posix.mount:
+        path: '{{ _phdz_verify_home }}/{{ item.path }}'
+        src: '{{ item.src }}'
+        fstype: '{{ item.fstype }}'
+        opts: '{{ item.opts }}'
+        state: ephemeral
+      loop:
+        - {path: verify-tmpfs, src: tmpfs, fstype: tmpfs, opts: defaults}
+        - {path: verify-bind, src: '{{ _phdz_verify_bind_src }}',
+           fstype: none, opts: bind}
+      loop_control:
+        label: '{{ item.path }}'
+
+    - name: Create root-owned files outside and on the mounts
+      ansible.builtin.file:
+        path: '{{ _phdz_verify_home }}/{{ item }}'
+        state: touch
+        owner: root
+        group: root
+        mode: '0644'
+        modification_time: preserve
+        access_time: preserve
+      loop:
+        - verify-plain/file
+        - verify-tmpfs/file
+        - verify-bind/file
+
+    - name: Run the ownership task
+      ansible.builtin.include_role:
+        name: phdz_sys_dev_user
+        tasks_from: set_home_ownership.yaml
+      vars:
+        phdz_sys_dev_user_home_path: '{{ _phdz_verify_home }}'
+        phdz_sys_dev_user_home_uid: '{{ _phdz_verify_uid }}'
+        phdz_sys_dev_user_home_gid: '{{ _phdz_verify_gid }}'
+
+    - name: Keep the first run's result
+      ansible.builtin.set_fact:
+        _phdz_verify_first_run: '{{ _phdz_sys_dev_user_home_chown }}'
+
+    - name: Stat the files
+      ansible.builtin.stat:
+        path: '{{ _phdz_verify_home }}/{{ item }}'
+      loop:
+        - verify-plain
+        - verify-plain/file
+        - verify-tmpfs/file
+        - verify-bind/file
+      register: _phdz_verify_stats
+
+    - name: Assert owners were fixed outside mounts and kept on them
+      ansible.builtin.assert:
+        that:
+          - _phdz_verify_first_run.changed
+          - _phdz_verify_stats.results[0].stat.uid | string == _phdz_verify_uid
+          - _phdz_verify_stats.results[1].stat.uid | string == _phdz_verify_uid
+          - _phdz_verify_stats.results[2].stat.uid == 0
+          - _phdz_verify_stats.results[3].stat.uid == 0
+          - "'verify-tmpfs' not in _phdz_verify_first_run.stdout"
+          - "'verify-bind' not in _phdz_verify_first_run.stdout"
+
+    - name: Run the ownership task again
+      ansible.builtin.include_role:
+        name: phdz_sys_dev_user
+        tasks_from: set_home_ownership.yaml
+      vars:
+        phdz_sys_dev_user_home_path: '{{ _phdz_verify_home }}'
+        phdz_sys_dev_user_home_uid: '{{ _phdz_verify_uid }}'
+        phdz_sys_dev_user_home_gid: '{{ _phdz_verify_gid }}'
+
+    - name: Assert the second run changed nothing
+      ansible.builtin.assert:
+        that:
+          - not _phdz_sys_dev_user_home_chown.changed
+
+  always:
+    - name: Unmount the test mounts
+      ansible.posix.mount:
+        path: '{{ _phdz_verify_home }}/{{ item }}'
+        state: unmounted
+      loop: [verify-tmpfs, verify-bind]
+
+    - name: Remove the test directories
+      ansible.builtin.file:
+        path: '{{ item }}'
+        state: absent
+      loop:
+        - '{{ _phdz_verify_home }}/verify-plain'
+        - '{{ _phdz_verify_home }}/verify-tmpfs'
+        - '{{ _phdz_verify_home }}/verify-bind'
+        - '{{ _phdz_verify_bind_src }}'

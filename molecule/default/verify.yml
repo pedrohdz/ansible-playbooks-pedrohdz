@@ -5,3 +5,9 @@
   tasks:
     - name: Verify the Nix installation
       ansible.builtin.import_tasks: verify/nix.yml
+
+    - name: Verify the binfmt configuration
+      ansible.builtin.import_tasks: verify/binfmt.yml
+
+    - name: Verify the home ownership handling
+      ansible.builtin.import_tasks: verify/home_ownership.yml
