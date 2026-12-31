@@ -26,46 +26,6 @@
     prompt: 'Press Enter once ready (SSH key authorization may be needed)...'
   when: phdz_homeshick_wait_for_ssh_key_auth | bool
 
-# "Repository not found" from GitHub usually means the connection
-# authenticated as the wrong account.  Open the same per-owner connection the
-# clone will reuse and print which account the host sees.  Only SSH-style URLs
-# are checked.  The result is informational and never fails the run.
-# ssh -T exits non-zero on GitHub even on success, and a command is the only
-# way to run ssh here, hence failed_when and changed_when.
-- name: Check which account each castle owner authenticates as
-  ansible.builtin.command:
-    cmd: >-
-      ssh -T {{ phdz_homeshick_ssh_opts }}
-      {{ phdz_homeshick_castle_ssh_opts[_owner] | default('') }}
-      {{ _target }}
-  loop: '{{ _phdz_homeshick_ssh_owners }}'
-  register: _phdz_homeshick_account_check
-  changed_when: false
-  failed_when: false
-  vars:
-    # Items are "owner user@host", one per owner and host.
-    _phdz_homeshick_ssh_url_re: >-
-      ^(?:ssh://)?([^@/:]+@[^:/]+)[:/]+([^/:]+)/[^/]+?(?:\.git)?$
-    _phdz_homeshick_ssh_owners: >-
-      {{ phdz_homeshick_castles
-         | select('match', _phdz_homeshick_ssh_url_re)
-         | map('regex_replace', _phdz_homeshick_ssh_url_re, '\2 \1')
-         | unique | list }}
-    _owner: '{{ item.split(" ")[0] }}'
-    _target: '{{ item.split(" ")[1] }}'
-    phdz_homeshick_ssh_socket_key: '{{ _owner }}'
-
-- name: Show which account each castle owner authenticates as
-  ansible.builtin.debug:
-    msg: '{{ item.item.split(" ")[0] }} connects as: {{ _greeting }}'
-  loop: '{{ _phdz_homeshick_account_check.results }}'
-  loop_control:
-    label: '{{ item.item }}'
-  vars:
-    _greeting: >-
-      {{ (item.stderr_lines + item.stdout_lines)
-         | first | default('no output') }}
-
 - name: Ensure homeshick castles are cloned
   ansible.builtin.git: # noqa: latest[git]
     repo: '{{ item }}'
