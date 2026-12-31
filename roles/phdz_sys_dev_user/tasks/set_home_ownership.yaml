@@ -2,6 +2,15 @@
 - name: Gather mount facts
   ansible.builtin.mount_facts:
 
+# Resolve a symlinked home first: find does not enter a symlink given as the
+# start path, and mount points are reported by their real paths.
+- name: Resolve the real path of the dev user's home
+  ansible.builtin.command:
+    argv: [realpath, '--', '{{ phdz_sys_dev_user_home_path }}']
+  register: _phdz_sys_dev_user_home_real
+  changed_when: false
+  check_mode: false
+
 # Why not the find and file modules: ansible.builtin.find walks every mount
 # under home, and looping over its results costs time per entry, even to
 # skip them.  The dev tree is a huge virtiofs mount.  So use find(1):
@@ -21,7 +30,7 @@
   register: _phdz_sys_dev_user_home_chown
   changed_when: _phdz_sys_dev_user_home_chown.stdout | length > 0
   vars:
-    _phdz_home: '{{ phdz_sys_dev_user_home_path }}'
+    _phdz_home: '{{ _phdz_sys_dev_user_home_real.stdout }}'
     _phdz_uid: '{{ phdz_sys_dev_user_home_uid | string }}'
     _phdz_gid: '{{ phdz_sys_dev_user_home_gid | string }}'
     _phdz_owner: '{{ _phdz_uid }}:{{ _phdz_gid }}'
@@ -38,12 +47,16 @@
          | select('match', (_phdz_home | regex_escape) ~ '(/|$)')
          | list }}
 
+    # -path takes a glob, so escape * ? [ and \ in each mount path.
+    _phdz_mount_globs: >-
+      {{ _phdz_mounts
+         | map('regex_replace', '([*?\[\\])', '\\\1')
+         | list }}
+
     # '-path MOUNT -prune -o' for each mount; empty if there are none.
-    # -path takes a glob, so escape * ? [ and \ in the mount path.
     _phdz_skip_mounts: >-
       {%- set ns = namespace(args=[]) -%}
-      {%- for mount in _phdz_mounts -%}
-      {%- set escaped = mount | regex_replace('([*?\[\\])', '\\\1') -%}
-      {%- set ns.args = ns.args + ['-path', escaped, '-prune', '-o'] -%}
+      {%- for mount in _phdz_mount_globs -%}
+      {%- set ns.args = ns.args + ['-path', mount, '-prune', '-o'] -%}
       {%- endfor -%}
       {{ ns.args }}
