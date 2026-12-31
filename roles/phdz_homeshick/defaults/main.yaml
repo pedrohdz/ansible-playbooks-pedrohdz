@@ -33,6 +33,13 @@ phdz_homeshick_ssh_opts: >-
 # castle being cloned, making that approach circular besides.) This variable
 # lets the *initial* clone pick the correct identity directly.
 #
+# Add an entry for EVERY owner you clone from, public owners included.  Without
+# one, ssh offers whatever keys the forwarded agent holds, in agent order.  A
+# public repo clones fine with any valid account, so the wrong account can
+# open the shared ControlMaster socket unnoticed, and a later private repo of
+# the same owner then fails with "Repository not found".  Use IdentitiesOnly
+# so only the listed keys are offered.
+#
 # Left empty here since identity file paths are account-identifying; populate
 # via host_vars or a private vars file, e.g.:
 #   phdz_homeshick_castle_ssh_opts:
