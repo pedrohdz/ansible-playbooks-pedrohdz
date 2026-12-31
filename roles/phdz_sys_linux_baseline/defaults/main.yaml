@@ -23,6 +23,8 @@ phdz_sys_linux_baseline_default_packages:
   - zip
   - zsh
 
+# Use Rosetta, not qemu, for x86-64 when the host has a Rosetta binfmt handler.
+phdz_sys_linux_baseline_prefer_rosetta: true
 phdz_sys_linux_baseline_packages: []
 phdz_sys_linux_baseline_upgrade: false
 phdz_sys_linux_baseline_services: []
