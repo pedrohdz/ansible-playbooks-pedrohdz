@@ -1,7 +1,6 @@
 ---
 phdz_sys_linux_baseline_default_packages:
   - binfmt-support # Cross platform support for podman
-  - bubblewrap # Claude-code sandboxing, install at system level
   - build-essential
   - ca-certificates
   - curl
