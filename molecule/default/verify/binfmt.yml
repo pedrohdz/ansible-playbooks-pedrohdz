@@ -1,7 +1,8 @@
 ---
-# The role masks qemu's x86-64 registration only when the kernel has a
-# Rosetta handler.  A container shares its kernel with the machine running
-# Molecule, so check the same condition instead of assuming there is none.
+# The role masks qemu's x86-64 registration only when the kernel has an
+# enabled Rosetta handler.  A container shares its kernel with the machine
+# running Molecule, so check the same condition instead of assuming there is
+# none.
 # The mask file exists only in the container, but the live qemu handler is
 # unregistered in the shared kernel: running this inside a Rosetta VM does
 # that to the VM, as the role would on the VM itself.
@@ -10,15 +11,23 @@
     path: /proc/sys/fs/binfmt_misc/rosetta
   register: _phdz_verify_binfmt_rosetta
 
+- name: Read the Rosetta binfmt handler status
+  ansible.builtin.slurp:
+    src: /proc/sys/fs/binfmt_misc/rosetta
+  register: _phdz_verify_binfmt_status
+  when: _phdz_verify_binfmt_rosetta.stat.exists
+
 - name: Stat the qemu x86-64 mask
   ansible.builtin.stat:
     path: /etc/binfmt.d/qemu-x86_64.conf
     follow: false
   register: _phdz_verify_binfmt_mask
 
-- name: Assert the mask exists only when a Rosetta handler does
+- name: Assert the mask exists only when an enabled Rosetta handler does
   ansible.builtin.assert:
     that:
       - >-
         _phdz_verify_binfmt_mask.stat.exists
-        == _phdz_verify_binfmt_rosetta.stat.exists
+        == (_phdz_verify_binfmt_rosetta.stat.exists
+            and (_phdz_verify_binfmt_status.content
+                 | b64decode).splitlines()[0] == 'enabled')
