@@ -13,7 +13,7 @@
 - name: Secure directory tree (when present and not a symlink)
   vars:
     _phdz_secure_home_mount_prefix_re: >-
-      {{ (mount_points | default({})).keys()
+      {{ (ansible_facts['mount_points'] | default({})).keys()
          | map('regex_escape')
          | map('regex_replace', '$', '/')
          | join('|') }}
@@ -21,7 +21,7 @@
     - _phdz_secure_home_stat.stat.exists
     - not (_phdz_secure_home_stat.stat.islnk | default(false))
     - (phdz_defaults_home + '/' + phdz_secure_home_dir)
-        not in ((mount_points | default({})).keys() | list)
+        not in ((ansible_facts['mount_points'] | default({})).keys() | list)
   block:
     - name: Fail when target exists but is not a directory
       ansible.builtin.fail:

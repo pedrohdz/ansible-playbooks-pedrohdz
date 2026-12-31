@@ -108,3 +108,4 @@ make update-requirements
 
 - [LICENSE](LICENSE)
 - [Development Conventions](CONVENTIONS.md)
+- [Follow-ups](docs/follow-ups.md): planned work and ideas

@@ -5,10 +5,9 @@ driver:
 platforms:
   # For more pre-baked images:
   # - https://ansible.jeffgeerling.com/
-  - name: ubuntu2404
-    cgroupns_mode: host
+  - name: ubuntu2604
     command: "/lib/systemd/systemd"
-    image: 'docker.io/geerlingguy/docker-ubuntu2404-ansible:latest'
+    image: 'docker.io/geerlingguy/docker-ubuntu2604-ansible:latest'
     pre_build_image: true
     privileged: true
     volumes:
@@ -32,8 +31,3 @@ provisioner:
 
 verifier:
   name: ansible
-
-lint: |
-  set -e
-  yamllint --format=colored .
-  ansible-lint --force-color

@@ -1,7 +1,7 @@
 ---
 - name: Ensure SSH authorized_keys are managed
   ansible.posix.authorized_key:
-    user: '{{ ansible_user_id }}'
+    user: '{{ ansible_facts["user_id"] }}'
     key: '{{ item.key }}'
     state: '{{ item.state | default("present") }}'
     comment: '{{ item.comment | default(omit) }}'

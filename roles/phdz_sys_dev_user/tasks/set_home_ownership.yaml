@@ -25,7 +25,7 @@
 - name: Set ownership on home content (excluding mount points)
   vars:
     _phdz_sys_dev_user_mount_prefix_re: >-
-      {{ (mount_points | default({})).keys()
+      {{ (ansible_facts['mount_points'] | default({})).keys()
          | map('regex_escape')
          | map('regex_replace', '$', '/')
          | join('|') }}

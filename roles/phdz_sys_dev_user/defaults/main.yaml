@@ -6,7 +6,7 @@ phdz_sys_dev_user_sudo: true
 # -----------------------------------------------------------------------------
 # Password settings
 # -----------------------------------------------------------------------------
-# Ubuntu 24.04 uses yescrypt by default (strong and fully supported).
+# Ubuntu 24.04 and later use yescrypt by default (strong and fully supported).
 # Example to generate a yescrypt hash:
 #   mkpasswd --method=yescrypt
 #

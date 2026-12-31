@@ -1,7 +1,7 @@
 BUILD_RAND_NAME     ?= $(shell tr -dc a-z0-9 </dev/urandom | head -c 13)
-DEFAULT_BRANCH      ?= master
+DEFAULT_BRANCH      ?= main
 MOLECULE_SCENARIO   ?= default
-SUPER_LINTER_IMAGE  ?= ghcr.io/super-linter/super-linter:v6
+SUPER_LINTER_IMAGE  ?= ghcr.io/super-linter/super-linter:v9
 
 simple_molecule_targets := \
 	molecule-converge \
@@ -37,7 +37,7 @@ $(simple_molecule_targets):
 molecule-destroy:
 	@echo MOLECULE_SCENARIO='$(MOLECULE_SCENARIO)'
 	bash -c 'set -e; \
-		source .venv/bin/activate || exit 0 \
+		source .venv/bin/activate || exit 0; \
 		molecule destroy --scenario-name $(MOLECULE_SCENARIO)'
 
 # TODO - Turn Checkov back on.

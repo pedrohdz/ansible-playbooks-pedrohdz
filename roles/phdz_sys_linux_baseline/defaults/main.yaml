@@ -10,7 +10,7 @@ phdz_sys_linux_baseline_default_packages:
   - gpg-agent
   - less
   - makepasswd
-  - qemu-user-static # Cross platform support for podman
+  - qemu-user-binfmt # Cross platform support for podman
   - sudo
   - tmux
   - tree
