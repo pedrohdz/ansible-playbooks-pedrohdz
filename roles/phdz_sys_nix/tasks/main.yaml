@@ -78,4 +78,4 @@
     state: started
     daemon_reload: true
   when:
-    - ansible_service_mgr == 'systemd'
+    - ansible_facts['service_mgr'] == 'systemd'
