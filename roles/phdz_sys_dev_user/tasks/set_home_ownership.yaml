@@ -39,9 +39,11 @@
          | list }}
 
     # '-path MOUNT -prune -o' for each mount; empty if there are none.
+    # -path takes a glob, so escape * ? [ and \ in the mount path.
     _phdz_skip_mounts: >-
       {%- set ns = namespace(args=[]) -%}
       {%- for mount in _phdz_mounts -%}
-      {%- set ns.args = ns.args + ['-path', mount, '-prune', '-o'] -%}
+      {%- set escaped = mount | regex_replace('([*?\[\\])', '\\\1') -%}
+      {%- set ns.args = ns.args + ['-path', escaped, '-prune', '-o'] -%}
       {%- endfor -%}
       {{ ns.args }}
