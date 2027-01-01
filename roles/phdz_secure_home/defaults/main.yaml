@@ -20,7 +20,6 @@ phdz_secure_home_dirs_default:
   # - .local
   # - .aider
   # - .claude
-  # - .claude-accounts
   # - .codex
 
 phdz_secure_home_dirs_extra: []

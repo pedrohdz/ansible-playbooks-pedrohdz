@@ -41,6 +41,13 @@
       delay: 10
       until: _phdz_sys_linux_baseline_result is succeeded
 
+    - name: Prefer Rosetta over qemu for x86-64 when available
+      ansible.builtin.include_tasks:
+        file: prefer_rosetta.yaml
+        apply:
+          tags: [binfmt]
+      tags: [binfmt]
+
     - name: Clean up apt cache and unused packages
       become: '{{ phdz_defaults_use_become | default(false) }}'
       ansible.builtin.apt:

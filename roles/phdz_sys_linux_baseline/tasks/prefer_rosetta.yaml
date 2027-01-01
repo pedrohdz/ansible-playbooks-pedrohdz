@@ -1,0 +1,75 @@
+---
+# Prefer Rosetta over qemu for x86-64 when the host has a Rosetta handler.
+#
+# Both handlers can run x86-64.  The kernel tries the most recently registered
+# one first, so the winner otherwise depends on registration order.  Masking
+# qemu's x86-64 registration removes that dependency.  Other qemu
+# architectures are left alone.
+- name: Check for a Rosetta binfmt handler
+  ansible.builtin.stat:
+    path: /proc/sys/fs/binfmt_misc/rosetta
+  register: _phdz_sys_linux_baseline_rosetta
+
+# A handler stays registered after 'echo 0 > .../rosetta' disables it, so
+# existing is not enough: it must say 'enabled' on its first line.
+- name: Read the Rosetta binfmt handler status
+  ansible.builtin.slurp:
+    src: /proc/sys/fs/binfmt_misc/rosetta
+  register: _phdz_sys_linux_baseline_rosetta_status
+  when: _phdz_sys_linux_baseline_rosetta.stat.exists
+
+- name: Decide whether x86-64 should use Rosetta
+  ansible.builtin.set_fact:
+    _phdz_sys_linux_baseline_use_rosetta: >-
+      {{ phdz_sys_linux_baseline_prefer_rosetta | bool
+         and _phdz_sys_linux_baseline_rosetta.stat.exists
+         and (_phdz_sys_linux_baseline_rosetta_status.content
+              | b64decode).splitlines()[0] == 'enabled' }}
+
+# A symlink to /dev/null is how systemd masks a file in /usr/lib/binfmt.d.
+- name: Mask the qemu x86-64 binfmt registration
+  become: '{{ phdz_defaults_use_become | default(false) }}'
+  ansible.builtin.file:
+    path: /etc/binfmt.d/qemu-x86_64.conf
+    src: /dev/null
+    state: link
+  when: _phdz_sys_linux_baseline_use_rosetta | bool
+
+# No module writes to binfmt_misc.  'removes' keeps this idempotent: it only
+# runs while the handler is still registered.
+- name: Unregister the live qemu x86-64 binfmt handler
+  become: '{{ phdz_defaults_use_become | default(false) }}'
+  ansible.builtin.shell:
+    cmd: echo -1 > /proc/sys/fs/binfmt_misc/qemu-x86_64
+    removes: /proc/sys/fs/binfmt_misc/qemu-x86_64
+  when: _phdz_sys_linux_baseline_use_rosetta | bool
+
+# Only undo our own mask.  A regular file here belongs to the admin.
+- name: Check for an existing qemu x86-64 mask
+  ansible.builtin.stat:
+    path: /etc/binfmt.d/qemu-x86_64.conf
+    follow: false
+  register: _phdz_sys_linux_baseline_mask
+  when: not (_phdz_sys_linux_baseline_use_rosetta | bool)
+
+- name: Remove the qemu x86-64 mask when Rosetta is not used
+  become: '{{ phdz_defaults_use_become | default(false) }}'
+  ansible.builtin.file:
+    path: /etc/binfmt.d/qemu-x86_64.conf
+    state: absent
+  register: _phdz_sys_linux_baseline_unmask
+  when:
+    - not (_phdz_sys_linux_baseline_use_rosetta | bool)
+    - _phdz_sys_linux_baseline_mask.stat.islnk | default(false)
+    - _phdz_sys_linux_baseline_mask.stat.lnk_source | default('') == '/dev/null'
+
+# Removing the mask does not bring the live handler back until the next
+# reload or reboot, so register just this one entry again from qemu's own
+# config.  Other handlers are left alone.
+- name: Register the qemu x86-64 binfmt handler again
+  become: '{{ phdz_defaults_use_become | default(false) }}'
+  ansible.builtin.shell:
+    cmd: cat /usr/lib/binfmt.d/qemu-x86_64.conf > /proc/sys/fs/binfmt_misc/register
+    creates: /proc/sys/fs/binfmt_misc/qemu-x86_64
+    removes: /usr/lib/binfmt.d/qemu-x86_64.conf
+  when: _phdz_sys_linux_baseline_unmask is changed  # noqa: no-handler
