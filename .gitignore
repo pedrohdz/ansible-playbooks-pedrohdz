@@ -304,4 +304,3 @@ $RECYCLE.BIN/
 /tmp/
 /.ansible/
 .aider*
-!/.aider.conf.yml

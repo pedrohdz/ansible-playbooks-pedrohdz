@@ -4,7 +4,8 @@ This repository contains Ansible playbooks/roles plus CI and Molecule tests.
 These conventions exist to keep changes consistent, idempotent, and compatible
 with the repo’s linters and GitHub Actions.
 
-> [!INFO] Note for AI agents
+> [!NOTE]
+> **For AI agents**
 >
 > AI coding agents are expected to follow these conventions strictly.
 >
@@ -234,9 +235,11 @@ Use the Makefile targets as the canonical interface:
 
 GitHub Actions runs:
 
-- Super-Linter
+- `make lint` (ansible-lint and yamllint)
 - Molecule tests on Ubuntu
-- macOS integration (MacPorts) after lint + molecule succeed
+
+Super-Linter and the macOS (MacPorts) integration job are currently disabled
+in the workflow.
 
 Keep CI green:
 
