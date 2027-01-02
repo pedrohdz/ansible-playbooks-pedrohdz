@@ -77,6 +77,14 @@ make ci
 make lint
 ```
 
+With [direnv](https://direnv.net/) (and, for speed,
+[nix-direnv](https://github.com/nix-community/nix-direnv)) you do not need
+`nix develop`: the committed `.envrc` loads the dev shell when you enter the
+directory, and each worktree gets its own.  Run `direnv allow` once in each
+new worktree.  The approval covers `.envrc` only, not the flake: a branch that
+changes `flake.nix` or `scripts/` runs its new `shellHook` the next time you
+enter the directory.
+
 Entering the dev shell also registers a git `pre-commit` hook (git 2.54 or
 newer) that runs `make pre-commit`, the fast lints, in its own dev shell.  The
 setting lives in the shared git config, so it covers every worktree.  Skip it
