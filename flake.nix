@@ -40,6 +40,13 @@
             ]))
             ansible-lint
             yamllint
+
+            # Secret scanning: make lint-gitleaks
+            gitleaks
+
+            # GitHub Actions: make lint-actionlint, make lint-zizmor
+            actionlint
+            zizmor
           ];
 
           # The Makefile refuses to run without this.

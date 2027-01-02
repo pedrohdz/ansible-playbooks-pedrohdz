@@ -11,6 +11,22 @@ endif
 
 MOLECULE_SCENARIO   ?= default
 
+# The commit range the history scan covers; empty means all of it.  CI sets
+# it on a pull request (for example origin/main..HEAD).  Exported, so the
+# recipe reads it from the environment and needs no quoting.
+export GITLEAKS_LOG_OPTS ?=
+GITLEAKS_CMD := gitleaks --no-banner --verbose git
+
+# The Nix files that lint-nix parses.
+NIX_FILES := flake.nix $(sort $(wildcard nix/overlays/*.nix))
+
+define SECTION
+
+:: ============================================================================
+:: Processing: $@
+:: ============================================================================
+endef
+
 simple_molecule_targets := \
 	molecule-converge \
 	molecule-test
@@ -20,8 +36,13 @@ all_phony_targets := \
 	ci \
 	clean \
 	lint \
+	lint-actionlint \
 	lint-ansible \
+	lint-gitleaks \
+	lint-gitleaks-unredacted \
+	lint-nix \
 	lint-yaml \
+	lint-zizmor \
 	molecule-destroy \
 	pre-commit
 
@@ -62,7 +83,54 @@ lint-ansible:
 lint-yaml:
 	yamllint .
 
-lint: lint-ansible lint-yaml
+# lint-gitleaks goes first, and .WAIT keeps the rest back under -j.
+## lint: Run the lint-* checks, secrets first
+.PHONY: lint
+lint: \
+    lint-gitleaks \
+    .WAIT \
+    lint-actionlint \
+    lint-ansible \
+    lint-nix \
+    lint-yaml \
+    lint-zizmor
+
+## lint-gitleaks: Scan the staged changes, then the history, for secrets
+##  Listed first in lint: a leaked secret matters more than a style problem.
+.PHONY: lint-gitleaks
+lint-gitleaks:
+	$(info $(SECTION))
+	@echo ':: Scanning the staged changes for secrets'
+	$(GITLEAKS_CMD) --staged --redact .
+	@echo ':: Scanning the history for secrets'
+	$(GITLEAKS_CMD) --redact $${GITLEAKS_LOG_OPTS:+--log-opts="$$GITLEAKS_LOG_OPTS"} .
+
+## lint-gitleaks-unredacted: Same scans as lint-gitleaks, findings not redacted
+##  Not run by lint: it prints secrets, and CI logs must never show one.
+.PHONY: lint-gitleaks-unredacted
+lint-gitleaks-unredacted:
+	$(info $(SECTION))
+	$(GITLEAKS_CMD) --staged .
+	$(GITLEAKS_CMD) $${GITLEAKS_LOG_OPTS:+--log-opts="$$GITLEAKS_LOG_OPTS"} .
+
+## lint-actionlint: Lint the GitHub Actions workflows
+.PHONY: lint-actionlint
+lint-actionlint:
+	$(info $(SECTION))
+	actionlint
+
+## lint-nix: Check that the Nix files parse
+.PHONY: lint-nix
+lint-nix:
+	$(info $(SECTION))
+	nix-instantiate --parse $(NIX_FILES) > /dev/null
+
+## lint-zizmor: Audit the GitHub Actions workflows for security problems
+##  Offline: the online audits need a GitHub token.
+.PHONY: lint-zizmor
+lint-zizmor:
+	$(info $(SECTION))
+	zizmor --offline .github
 
 
 #------------------------------------------------------------------------------
