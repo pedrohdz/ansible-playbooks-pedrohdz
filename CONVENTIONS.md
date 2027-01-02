@@ -225,7 +225,8 @@ ansible.builtin.command:
 Use the Makefile targets as the canonical interface:
 
 - `make ci` (runs `lint`, then `molecule-test`; what CI runs)
-- `make pre-commit` (runs `lint`; the fast check before a commit)
+- `make pre-commit` (the fast `lint-*` checks, everything but
+  `ansible-lint`; the check before a commit)
 - `make molecule-test`, `make molecule-converge`
   - `MOLECULE_SCENARIO=default make molecule-test`
 - `make clean`

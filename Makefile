@@ -11,6 +11,20 @@ endif
 
 MOLECULE_SCENARIO   ?= default
 
+# The lint-* leaves, split by cost.  pre-commit runs the fast ones (safe for a
+# git hook); lint runs both.  lint-gitleaks goes first and .WAIT keeps the rest
+# back under -j, because prerequisites alone do not order a parallel run.  Put
+# a new linter in one of the two lists.
+FAST_LINTS := \
+    lint-gitleaks \
+    .WAIT \
+    lint-actionlint \
+    lint-nix \
+    lint-yaml \
+    lint-zizmor
+SLOW_LINTS := \
+    lint-ansible
+
 # The commit range the history scan covers; empty means all of it.  CI sets
 # it on a pull request (for example origin/main..HEAD).  Exported, so the
 # recipe reads it from the environment and needs no quoting.
@@ -54,7 +68,10 @@ all_phony_targets := \
 #------------------------------------------------------------------------------
 all: pre-commit
 
-pre-commit: lint
+## pre-commit: The fast checks, safe to run from a git hook
+##  Every lint-* check except the slow ones (see SLOW_LINTS).
+.PHONY: pre-commit
+pre-commit: $(FAST_LINTS)
 
 # Everything CI runs: lint first, then the Molecule tests.
 ci: lint .WAIT molecule-test
@@ -83,17 +100,10 @@ lint-ansible:
 lint-yaml:
 	yamllint .
 
-# lint-gitleaks goes first, and .WAIT keeps the rest back under -j.
-## lint: Run the lint-* checks, secrets first
+## lint: Run every lint-* check, secrets first
+##  The fast ones, then the slow ones (see FAST_LINTS and SLOW_LINTS).
 .PHONY: lint
-lint: \
-    lint-gitleaks \
-    .WAIT \
-    lint-actionlint \
-    lint-ansible \
-    lint-nix \
-    lint-yaml \
-    lint-zizmor
+lint: $(FAST_LINTS) $(SLOW_LINTS)
 
 ## lint-gitleaks: Scan the staged changes, then the history, for secrets
 ##  Listed first in lint: a leaked secret matters more than a style problem.
