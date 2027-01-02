@@ -61,8 +61,10 @@ everything from rule 19 on, rule 26 included.
    name a domain or tool and are free.  The tests target is `test`, not
    `check`.
 10. Name a leaf target after its tool (`lint-markdownlint`) and an umbrella
-    after its subject (`lint-markdown`).  No abbreviations.  `lint` runs every
-    `lint-*` leaf and `fix` every `fix-*` leaf.
+    after its subject (`lint-markdown`).  No abbreviations.  `lint` lists the
+    `lint-*` leaves it runs and `fix` the `fix-*` leaves it runs.  A leaf
+    that its umbrella leaves out keeps its prefix, and its description ends
+    with the line `##  Not run by lint.` (or `fix`) and says why.
 11. A target containing `/` is either `PATH`, a real file or directory, or
     `PATH@TASK`, the task `TASK` applied to the existing path `PATH`.  `TASK`
     is always the name of a global target, so `lint-shellcheck` runs all
@@ -202,6 +204,13 @@ and nothing parses them.
 Domain verbs such as `deploy` or `snapshot` are free.  A leaf is named after
 its tool and an umbrella after its subject: `lint-yamllint` is a leaf and
 `lint-yaml` calls it.  `lint-X` and `fix-X` share `X` when they pair.
+
+The prefix says what a target does, not whether an umbrella runs it.  A
+read-only check is `lint-*` even when `lint` leaves it out, so that
+`make lint-<TAB>` still lists it.  Say so in its description, for example
+`lint-gitleaks-unredacted`: the same scan as `lint-gitleaks` with the
+findings shown, which `lint` must not run because CI logs must never show a
+secret.
 
 GNU's standard test target is `check`.  These repos use `test`, which is what
 `cargo`, `npm` and `go` use, and leave `check` undefined so there is one name.
@@ -422,7 +431,8 @@ Do not use `.NOTPARALLEL`; it turns parallelism off for the whole file.
 ### Gates
 
 `pre-commit-fast` is the cheap set, safe to run from a git hook: the secrets
-check first, then the other `lint-*` leaves.  `pre-commit-slow` is the rest.
+check first, then the other leaves `lint` runs.  `pre-commit-slow` is the
+rest.
 `pre-commit-all` runs both, fast first, and `pre-commit` is a short name for
 it.  There is no `all` target; a bare `make` prints help.
 
