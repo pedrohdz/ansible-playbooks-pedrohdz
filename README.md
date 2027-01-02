@@ -81,9 +81,11 @@ With [direnv](https://direnv.net/) (and, for speed,
 [nix-direnv](https://github.com/nix-community/nix-direnv)) you do not need
 `nix develop`: the committed `.envrc` loads the dev shell when you enter the
 directory, and each worktree gets its own.  Run `direnv allow` once in each
-new worktree.  The approval covers `.envrc` only, not the flake: a branch that
-changes `flake.nix` or `scripts/` runs its new `shellHook` the next time you
-enter the directory.
+new worktree.  The `.envrc` asks for approval again whenever `flake.nix`,
+`flake.lock`, `scripts/shell-env.sh` or a file in `nix/overlays/` changes, for
+example after you pull a branch that touches them: read the diff, then run
+`direnv allow`.  It needs a direnv with `require_allowed` (2.38.2 has it); on an
+older one the shell does not load.
 
 Entering the dev shell also registers a git `pre-commit` hook (git 2.54 or
 newer) that runs `make pre-commit`, the fast lints, in its own dev shell.  The

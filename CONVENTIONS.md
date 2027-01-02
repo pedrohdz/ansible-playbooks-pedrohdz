@@ -223,8 +223,8 @@ ansible.builtin.command:
 ## Local development workflow
 
 Use the Makefile targets as the canonical interface.  They need the dev shell:
-`nix develop`, or direnv with the committed `.envrc` (`direnv allow` once in
-each worktree).
+`nix develop`, or direnv with the committed `.envrc` (`direnv allow` in each
+worktree, and again when the flake files change).
 
 - `make ci` (runs `lint`, then `molecule-test`; what CI runs)
 - `make pre-commit` (the fast `lint-*` checks, everything but
