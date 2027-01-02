@@ -1,6 +1,7 @@
 ---
 - name: Gather mount facts
   ansible.builtin.mount_facts:
+    include_aggregate_mounts: false
 
 # Resolve a symlinked home first: find does not enter a symlink given as the
 # start path, and mount points are reported by their real paths.
