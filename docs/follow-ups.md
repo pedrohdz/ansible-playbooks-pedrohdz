@@ -11,8 +11,8 @@ Last reviewed: 2026-12-31.
 Left over from the toolchain, CI and Ubuntu 26.04 refresh.
 
 - [ ] **Close the stale Dependabot PRs and branches** once the refresh is on
-  `main`.  They bump Python packages that the old `requirements.txt` (since
-  removed; the versions now come from `flake.lock`) had already passed
+  `main`.  They bump Python packages that the repo no longer pins (the tools
+  now come from `flake.lock`), to versions the old pins had already passed
   (`cryptography` 49 and 50, `setuptools` 83, `filelock` 3.29.4 and so on), and
   there are matching `dependabot/*` branches on the remote.  Then confirm the
   50 open Dependabot alerts close (1 critical, `certifi`).  Each was checked
@@ -58,9 +58,7 @@ Left over from the toolchain, CI and Ubuntu 26.04 refresh.
   (`verify/nix.yml`).  `phdz_homeshick`, `phdz_nix_home_manager`,
   `phdz_gpg_keys`, `phdz_claude_code` and `phdz_secure_home` are only known to
   run without failing.
-- [ ] **Add macOS CI, using Nix.**  The old MacPorts job
-  (`integration-test-macports`) was commented out in `3bc08db` (2026-02-01)
-  and deleted along with MacPorts support.  Write the new job from scratch on
+- [ ] **Add macOS CI, using Nix.**  There is no macOS job now.  Write one on
   a current `macos-*` runner: install Nix, enter the dev shell, and run the
   playbooks' Darwin paths.  Decide first what it should check, since
   Molecule's containers are Linux-only: most likely the `phdz_defaults`

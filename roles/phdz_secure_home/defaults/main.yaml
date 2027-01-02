@@ -18,7 +18,6 @@ phdz_secure_home_dirs_default:
   # executable files, so they should be skipped in
   # phdz_secure_home_dirs_default for now:
   # - .local
-  # - .aider
   # - .claude
   # - .codex
 
