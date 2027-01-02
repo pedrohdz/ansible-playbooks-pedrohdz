@@ -41,17 +41,25 @@
             ansible-lint
             yamllint
 
-            # Secret scanning: make lint-gitleaks
+            # Secret scanning: make lint-gitleaks.  It runs git, so git is
+            # pinned here too, and the hook registration checks its version.
+            git
             gitleaks
+
+            # Shell scripts: make lint-shellcheck
+            shellcheck
 
             # GitHub Actions: make lint-actionlint, make lint-zizmor
             actionlint
             zizmor
           ];
 
-          # The Makefile refuses to run without this.
+          # The Makefile refuses to run without the variable.  The script
+          # registers the git pre-commit hook; it is sourced, so it must
+          # never exit.
           shellHook = ''
             export ANSIBLE_PLAYBOOKS_PEDROHDZ_SHELL=flake
+            source '${./scripts/shell-env.sh}'
           '';
         };
       });

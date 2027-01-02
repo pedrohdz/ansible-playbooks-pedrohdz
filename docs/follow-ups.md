@@ -19,10 +19,10 @@ Left over from the toolchain, CI and Ubuntu 26.04 refresh.
   against the new pins on 2026-12-31 and is patched by them, but Dependabot
   only rescans the default branch.
 - [ ] **Add more linting to `make lint`.**  `lint` runs gitleaks, actionlint,
-  ansible-lint, a Nix parse check, yamllint and zizmor.  Still to add:
-  shellcheck, when the repo has a shell script again, and Python linting for
-  `inventory/lima-inventory.py` if more Python files appear.  A Makefile lint
-  (`lint-makefile`) comes with the `makefiles/` restructure.
+  shellcheck, ansible-lint, a Nix parse check, yamllint and zizmor.  Still to
+  add: Python linting for `inventory/lima-inventory.py` if more Python files
+  appear.  A Makefile lint (`lint-makefile`) comes with the `makefiles/`
+  restructure.
 - [ ] **Run the real playbooks once** on a freshly built VM:
   `playbook-dev-vm.yaml` and `playbook-dev-vm-home.yaml`.  Molecule runs the
   same roles (`prepare.yml` and `converge.yml`) but not the playbook files,

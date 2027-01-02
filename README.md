@@ -77,6 +77,11 @@ make ci
 make lint
 ```
 
+Entering the dev shell also registers a git `pre-commit` hook (git 2.54 or
+newer) that runs `make pre-commit`, the fast lints, in its own dev shell.  The
+setting lives in the shared git config, so it covers every worktree.  Skip it
+for one commit with `git commit --no-verify`; CI still runs everything.
+
 Example Molecule commands:
 
 ```shell

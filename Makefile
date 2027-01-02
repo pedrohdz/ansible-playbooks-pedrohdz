@@ -20,6 +20,7 @@ FAST_LINTS := \
     .WAIT \
     lint-actionlint \
     lint-nix \
+    lint-shellcheck \
     lint-yaml \
     lint-zizmor
 SLOW_LINTS := \
@@ -30,6 +31,14 @@ SLOW_LINTS := \
 # recipe reads it from the environment and needs no quoting.
 export GITLEAKS_LOG_OPTS ?=
 GITLEAKS_CMD := gitleaks --no-banner --verbose git
+
+# Shell files shellcheck reads: an sh or bash shebang, or a `# shellcheck
+# shell=` directive (sourced files have no shebang).  Not Markdown (code
+# samples).  Lazy, so `help` does not run git.
+SHELL_SCRIPTS = $(sort $(patsubst ./%,%,$(shell git grep --untracked \
+                  --files-with-matches -E \
+                  '^([#]! ?/(usr/bin/env |bin/)(ba)?sh|[#] shellcheck shell=(ba)?sh)' \
+                  -- ':!*.md')))
 
 # The Nix files that lint-nix parses.
 NIX_FILES := flake.nix $(sort $(wildcard nix/overlays/*.nix))
@@ -55,6 +64,7 @@ all_phony_targets := \
 	lint-gitleaks \
 	lint-gitleaks-unredacted \
 	lint-nix \
+	lint-shellcheck \
 	lint-yaml \
 	lint-zizmor \
 	molecule-destroy \
@@ -134,6 +144,12 @@ lint-actionlint:
 lint-nix:
 	$(info $(SECTION))
 	nix-instantiate --parse $(NIX_FILES) > /dev/null
+
+## lint-shellcheck: Lint the shell scripts
+.PHONY: lint-shellcheck
+lint-shellcheck:
+	$(info $(SECTION))
+	shellcheck --external-sources $(SHELL_SCRIPTS)
 
 ## lint-zizmor: Audit the GitHub Actions workflows for security problems
 ##  Offline: the online audits need a GitHub token.

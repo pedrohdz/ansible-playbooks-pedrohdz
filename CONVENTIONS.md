@@ -226,7 +226,8 @@ Use the Makefile targets as the canonical interface:
 
 - `make ci` (runs `lint`, then `molecule-test`; what CI runs)
 - `make pre-commit` (the fast `lint-*` checks, everything but
-  `ansible-lint`; the check before a commit)
+  `ansible-lint`; the check before a commit).  Entering the dev shell
+  registers it as a git `pre-commit` hook (`scripts/shell-env.sh`).
 - `make molecule-test`, `make molecule-converge`
   - `MOLECULE_SCENARIO=default make molecule-test`
 - `make clean`
