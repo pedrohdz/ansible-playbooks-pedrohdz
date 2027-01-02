@@ -23,8 +23,7 @@ all_phony_targets := \
 	lint-ansible \
 	lint-yaml \
 	molecule-destroy \
-	pre-commit \
-	update-requirements
+	pre-commit
 
 .PHONY: $(all_phony_targets)
 
@@ -48,20 +47,7 @@ molecule-destroy:
 	molecule destroy --scenario-name $(MOLECULE_SCENARIO)
 
 clean:
-	rm -Rf .venv/ .ansible/
-
-update-requirements: | clean _update-requirements clean
-
-_update-requirements:
-	python3 -m venv .venv
-	.venv/bin/pip install --upgrade --upgrade-strategy eager wheel setuptools pip
-	.venv/bin/pip install \
-			ansible \
-			ansible-lint \
-			certifi \
-			molecule \
-			'molecule-plugins[podman]'
-	.venv/bin/pip freeze > requirements.txt
+	rm -Rf .ansible/
 
 help:
 	$(info $(HELP))

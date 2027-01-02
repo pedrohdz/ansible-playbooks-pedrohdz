@@ -11,7 +11,8 @@ Last reviewed: 2026-12-31.
 Left over from the toolchain, CI and Ubuntu 26.04 refresh.
 
 - [ ] **Close the stale Dependabot PRs and branches** once the refresh is on
-  `main`.  They bump packages that `requirements.txt` has already passed
+  `main`.  They bump Python packages that the old `requirements.txt` (since
+  removed; the versions now come from `flake.lock`) had already passed
   (`cryptography` 49 and 50, `setuptools` 83, `filelock` 3.29.4 and so on), and
   there are matching `dependabot/*` branches on the remote.  Then confirm the
   50 open Dependabot alerts close (1 critical, `certifi`).  Each was checked
@@ -64,10 +65,6 @@ Left over from the toolchain, CI and Ubuntu 26.04 refresh.
   Molecule's containers are Linux-only: most likely the `phdz_defaults`
   Darwin branches (`dscl`, `darwin.yaml`) and a converge of the roles that
   apply to macOS.
-- [ ] **Python guard in `scripts/setup-local-ansible.sh`.**  `ansible-core`
-  2.22 and `ansible` 15 need Python 3.13 or newer.  The script uses whatever
-  `python` is first on `PATH` and fails halfway through `pip install` on an
-  older one.  A version check at the top would fail early and say why.
 - [ ] **Role metadata.**  `phdz_gpg_keys` has `min_ansible_version: '2.14'` and
   `phdz_homeshick` has `"2.12"`, and neither matches what is tested now
   (ansible-core 2.22).  Only matters if the Galaxy metadata does.
@@ -75,8 +72,7 @@ Left over from the toolchain, CI and Ubuntu 26.04 refresh.
 
 ## Loose ends
 
-- [ ] Add `help`, `all` and `_update-requirements` to `all_phony_targets` in
-  the `Makefile`.  Harmless unless a file with one of those names appears.
+- [ ] Add `help` and `all` to `all_phony_targets` in the `Makefile`.  Harmless unless a file with one of those names appears.
 - [ ] The `remote_tmp ... did not exist and was created with a mode of 0700`
   warning in `phdz_claude_code`.  The first task run as `tester` creates
   `~/.ansible/tmp`.  Setting `remote_tmp` would silence it, but check the

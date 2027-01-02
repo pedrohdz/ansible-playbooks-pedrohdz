@@ -15,9 +15,9 @@ setup to running the main playbooks.
 > as an example to create and structure this file.
 
 ```shell
-./scripts/setup-local-ansible.sh
-
-py-activate
+# Enter the dev shell: Ansible, Molecule and the linters, pinned by
+# flake.lock.  To keep your own shell: nix develop --command zsh
+nix develop
 
 ansible-inventory --graph
 
@@ -39,11 +39,9 @@ Actions.
 
 **Top‑level files**
 
-- `requirements.yml`: Ansible Galaxy role and collection dependencies.
-- `requirements.txt`: pinned Python package dependencies for venv and CI.
-- `Makefile`: main entry point for linting, testing, and dependency updates.
-- `scripts/`: helper scripts, including `setup-local-ansible.sh` to bootstrap
-  a virtual environment.
+- `flake.nix` and `flake.lock`: the dev shell (Ansible, Molecule, linters) and
+  its pinned versions.  `nix/overlays/` holds overrides of nixpkgs packages.
+- `Makefile`: main entry point for linting and testing.
 
 **Roles**
 
@@ -68,16 +66,15 @@ This section helps contributors set up a local development and testing
 environment.
 
 ```shell
-# Enter the dev shell (make and Python).  Needed for every make target
-# except `make help`.  To keep your own shell: nix develop --command zsh
+# Enter the dev shell.  Needed for every make target except `make help`.
+# To keep your own shell: nix develop --command zsh
 nix develop
 
-./scripts/setup-local-ansible.sh
+# Lint, then run the molecule tests (what CI runs)
+make ci
 
-py-activate
-
-# Run linting and molecule test
-make pre-commit
+# Lint only
+make lint
 ```
 
 Example Molecule commands:
@@ -102,10 +99,12 @@ molecule verify
 molecule destroy
 ```
 
-### Update Python dependencies
+### Update the tools
+
+The tool versions are pinned in `flake.lock`.  To update them:
 
 ```shell
-make update-requirements
+nix flake update
 ```
 
 ## Resources

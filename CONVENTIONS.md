@@ -228,7 +228,6 @@ Use the Makefile targets as the canonical interface:
 - `make pre-commit` (runs `lint`; the fast check before a commit)
 - `make molecule-test`, `make molecule-converge`
   - `MOLECULE_SCENARIO=default make molecule-test`
-- `make update-requirements`
 - `make clean`
 
 ## CI expectations
