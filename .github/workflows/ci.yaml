@@ -5,7 +5,7 @@
 # rethinking that.
 name: Continuous Integration
 
-on:
+on:  # yamllint disable-line rule:truthy
   pull_request:
   push:
     branches:
