@@ -41,15 +41,11 @@ ci: lint .WAIT molecule-test
 
 $(simple_molecule_targets):
 	@echo MOLECULE_SCENARIO='$(MOLECULE_SCENARIO)'
-	bash -c 'set -e; \
-		source .venv/bin/activate; \
-		molecule $(@:molecule-%=%) --scenario-name $(MOLECULE_SCENARIO)'
+	molecule $(@:molecule-%=%) --scenario-name $(MOLECULE_SCENARIO)
 
 molecule-destroy:
 	@echo MOLECULE_SCENARIO='$(MOLECULE_SCENARIO)'
-	bash -c 'set -e; \
-		source .venv/bin/activate || exit 0; \
-		molecule destroy --scenario-name $(MOLECULE_SCENARIO)'
+	molecule destroy --scenario-name $(MOLECULE_SCENARIO)
 
 clean:
 	rm -Rf .venv/ .ansible/

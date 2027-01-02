@@ -41,13 +41,8 @@ jobs:
       - name: Install Nix
         uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c  # v32.1.1
 
-      - name: Set up Ansible & Molecule in a Python venv
-        run: |
-          nix develop --command "${GITHUB_WORKSPACE}/scripts/setup-local-ansible.sh"
-
-      # Lint, then the Molecule tests.
+      # Lint, then the Molecule tests, with the tools from the flake.
       - name: Lint and test (make ci)
-        run: |
-          nix develop --command bash -c \
-            'source .venv/bin/activate && make ci'
+        run: nix develop --command make ci
+
 ...
