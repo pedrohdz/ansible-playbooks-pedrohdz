@@ -47,10 +47,3 @@
   when: phdz_defaults_default_owner is not defined
   tags:
     - phdz_defaults_global_defaults
-
-- name: Define phdz_defaults_python_path.
-  ansible.builtin.set_fact:
-    phdz_defaults_python_path: '{{ __phdz_defaults_python_path }}'
-  when: phdz_defaults_python_path is not defined
-  tags:
-    - phdz_defaults_global_defaults

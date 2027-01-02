@@ -4,7 +4,8 @@ This repository contains Ansible playbooks/roles plus CI and Molecule tests.
 These conventions exist to keep changes consistent, idempotent, and compatible
 with the repo’s linters and GitHub Actions.
 
-> [!INFO] Note for AI agents
+> [!NOTE]
+> **For AI agents**
 >
 > AI coding agents are expected to follow these conventions strictly.
 >
@@ -221,22 +222,24 @@ ansible.builtin.command:
 
 ## Local development workflow
 
-Use the Makefile targets as the canonical interface:
+Use the Makefile targets as the canonical interface.  They need the dev shell:
+`nix develop`, or direnv with the committed `.envrc` (`direnv allow` in each
+worktree, and again when the flake files change).
 
-- `make pre-commit` (runs `super-linter` + `molecule-test`)
+- `make ci` (runs `lint`, then `molecule-test`; what CI runs)
+- `make pre-commit` (the fast `lint-*` checks, everything but
+  `ansible-lint`; the check before a commit).  Entering the dev shell
+  registers it as a git `pre-commit` hook (`scripts/shell-env.sh`).
 - `make molecule-test`, `make molecule-converge`
   - `MOLECULE_SCENARIO=default make molecule-test`
-- `make super-linter`
-- `make update-requirements`
 - `make clean`
 
 ## CI expectations
 
 GitHub Actions runs:
 
-- Super-Linter
-- Molecule tests on Ubuntu
-- macOS integration (MacPorts) after lint + molecule succeed
+- `make ci`: `make lint` (ansible-lint and yamllint), then the Molecule
+  tests on Ubuntu
 
 Keep CI green:
 

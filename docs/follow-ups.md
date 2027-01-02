@@ -11,18 +11,18 @@ Last reviewed: 2026-12-31.
 Left over from the toolchain, CI and Ubuntu 26.04 refresh.
 
 - [ ] **Close the stale Dependabot PRs and branches** once the refresh is on
-  `main`.  They bump packages that `requirements.txt` has already passed
+  `main`.  They bump Python packages that the repo no longer pins (the tools
+  now come from `flake.lock`), to versions the old pins had already passed
   (`cryptography` 49 and 50, `setuptools` 83, `filelock` 3.29.4 and so on), and
   there are matching `dependabot/*` branches on the remote.  Then confirm the
   50 open Dependabot alerts close (1 critical, `certifi`).  Each was checked
   against the new pins on 2026-12-31 and is patched by them, but Dependabot
   only rescans the default branch.
-- [ ] **Run `make super-linter`** with the v9 image.  Nobody has run it since
-  the bump from v6, and it may report new findings.  Then decide whether to
-  turn the commented-out super-linter job in
-  `.github/workflows/continuous-integration.yaml` back on (it has a
-  `FIXME - Turn this back on`; the live job also has `FIXME - Change to
-  pre-commit`).
+- [ ] **Add more linting to `make lint`.**  `lint` runs gitleaks, actionlint,
+  shellcheck, ansible-lint, a Nix parse check, yamllint and zizmor.  Still to
+  add: Python linting for `inventory/lima-inventory.py` if more Python files
+  appear.  A Makefile lint (`lint-makefile`) comes with the `makefiles/`
+  restructure.
 - [ ] **Run the real playbooks once** on a freshly built VM:
   `playbook-dev-vm.yaml` and `playbook-dev-vm-home.yaml`.  Molecule runs the
   same roles (`prepare.yml` and `converge.yml`) but not the playbook files,
@@ -58,15 +58,12 @@ Left over from the toolchain, CI and Ubuntu 26.04 refresh.
   (`verify/nix.yml`).  `phdz_homeshick`, `phdz_nix_home_manager`,
   `phdz_gpg_keys`, `phdz_claude_code` and `phdz_secure_home` are only known to
   run without failing.
-- [ ] **Re-enable the macOS job** (`integration-test-macports`), or delete it.
-  It was commented out in `3bc08db` (2026-02-01) and the reason is not in the
-  commit message.  It is also stale: `actions/checkout@v3`, `macos-13` and
-  `macos-14` runners, a `playbook.yaml` that no longer exists, and
-  `needs: super-linter`.  Find out what failed first.
-- [ ] **Python guard in `scripts/setup-local-ansible.sh`.**  `ansible-core`
-  2.22 and `ansible` 15 need Python 3.13 or newer.  The script uses whatever
-  `python` is first on `PATH` and fails halfway through `pip install` on an
-  older one.  A version check at the top would fail early and say why.
+- [ ] **Add macOS CI, using Nix.**  There is no macOS job now.  Write one on
+  a current `macos-*` runner: install Nix, enter the dev shell, and run the
+  playbooks' Darwin paths.  Decide first what it should check, since
+  Molecule's containers are Linux-only: most likely the `phdz_defaults`
+  Darwin branches (`dscl`, `darwin.yaml`) and a converge of the roles that
+  apply to macOS.
 - [ ] **Role metadata.**  `phdz_gpg_keys` has `min_ansible_version: '2.14'` and
   `phdz_homeshick` has `"2.12"`, and neither matches what is tested now
   (ansible-core 2.22).  Only matters if the Galaxy metadata does.
@@ -74,8 +71,7 @@ Left over from the toolchain, CI and Ubuntu 26.04 refresh.
 
 ## Loose ends
 
-- [ ] Add `help`, `all` and `_update-requirements` to `all_phony_targets` in
-  the `Makefile`.  Harmless unless a file with one of those names appears.
+- [ ] Add `help` and `all` to `all_phony_targets` in the `Makefile`.  Harmless unless a file with one of those names appears.
 - [ ] The `remote_tmp ... did not exist and was created with a mode of 0700`
   warning in `phdz_claude_code`.  The first task run as `tester` creates
   `~/.ansible/tmp`.  Setting `remote_tmp` would silence it, but check the
@@ -84,6 +80,20 @@ Left over from the toolchain, CI and Ubuntu 26.04 refresh.
   `tree` callback deprecations (printed by ansible-core itself, not from this
   repo), and the `cryptography` DSA warning from `ansible/_internal/_ssh`.
   Nothing to do here until then.
+- [ ] `molecule` and `ansible-lint` print 94 `WARNING  Another version of
+  '<collection>' ... was found installed` lines per run, one per collection in
+  the `ansible` package.  Harmless: the same version is listed twice, from the
+  merged Nix Python environment (`python3-3.14.11-env/.../site-packages`,
+  symlinks) and from the real `python3.14-ansible-14.6.0/.../site-packages`
+  that ansible-core's wrapper also puts on `sys.path`.  `ansible-compat`
+  (`runtime.py`, `_parse_galaxy_collection_list`) compares the paths as text
+  and does not see that they resolve to the same directory.  Left alone on
+  purpose.  To fix: patch `ansible-compat` to skip a repeat when both paths
+  resolve to the same real path, carry it as an overlay in `nix/overlays/`,
+  and report it upstream.  Avoid setting `ANSIBLE_COLLECTIONS_SCAN_SYS_PATH`:
+  `molecule/default/molecule.yml` sets its own `ANSIBLE_COLLECTIONS_PATH`, and
+  that could hide `ansible.posix` from converge.  Clearing `PYTHONPATH` in the
+  dev shell quiets `ansible-lint` only.
 - [ ] The Molecule scenario has no `side_effect.yml` or `cleanup.yml`, so every
   run prints three "Missing playbook" warnings.  Left alone on purpose: see
   Decisions.
@@ -114,3 +124,16 @@ Settled during the refresh, so they do not get re-argued.
   ever matter more than staying current.
 - **Upgrade Nix on existing hosts** in the role, for example with
   `nix upgrade-nix`, if hosts stop being rebuilt from scratch.
+
+
+## External dependencies
+
+Waiting on something outside this repo.  Remove the item when the work lands.
+
+- [ ] **Drop the `molecule-plugins` override** in
+  `nix/overlays/molecule-plugins.nix` once the locked nixpkgs has
+  `molecule-plugins` 26.11.0 or newer.  nixpkgs `nixos-26.11` ships 25.8.12.
+  The update PR is [NixOS/nixpkgs#540003](https://github.com/NixOS/nixpkgs/pull/540003)
+  (open since 2026-07-09, passed `nixpkgs-review`, not merged; the package has
+  no maintainer).  Check it when bumping `flake.lock` or moving to the next
+  nixpkgs release.  Then delete the file and its line in `flake.nix`.

@@ -303,5 +303,6 @@ $RECYCLE.BIN/
 /.vim/
 /tmp/
 /.ansible/
+# Created by nix-direnv in each worktree.
+/.direnv/
 .aider*
-!/.aider.conf.yml

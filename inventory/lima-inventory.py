@@ -4,7 +4,7 @@ Dynamic Ansible inventory for Lima VMs.
 
 Produces inventory JSON by parsing `limactl list --format=yaml`.
 If `limactl` is unavailable or no VMs are running, it exits
-successfully, writes a brief notice to stderr, and returns {}.
+successfully and returns an empty inventory (no hosts, empty `_meta`).
 """
 
 import argparse
@@ -42,6 +42,15 @@ def get_lima_instances():
     return docs
 
 
+def empty_inventory():
+    """Return an inventory with no hosts.
+
+    `_meta.hostvars` must always be present: without it Ansible runs the
+    script once more per host (deprecated, removed in ansible-core 2.23).
+    """
+    return {"_meta": {"hostvars": {}}}
+
+
 def build_inventory(docs):
     """Convert parsed YAML documents to an Ansible inventory dictionary."""
     hosts = []
@@ -71,7 +80,7 @@ def build_inventory(docs):
         }
 
     if not hosts:
-        return {}
+        return empty_inventory()
 
     dev_hosts_re = re.compile(r"^(lima-)?dev[-.]")
     dev_workstation = [
@@ -95,12 +104,6 @@ def main():
 
     docs = get_lima_instances()
     inventory = build_inventory(docs)
-
-    if not inventory:
-        # Empty inventory scenario
-        sys.stderr.write("lima-inventory: returning empty inventory\n")
-        json.dump({}, sys.stdout)
-        sys.exit(0)
 
     if args.host:
         json.dump({}, sys.stdout)

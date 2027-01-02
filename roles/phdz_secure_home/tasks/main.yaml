@@ -1,6 +1,7 @@
 ---
 - name: Gather mount facts
   ansible.builtin.mount_facts:
+    include_aggregate_mounts: false
 
 - name: Lock down the home directory itself
   ansible.builtin.include_tasks: lock_home.yaml
