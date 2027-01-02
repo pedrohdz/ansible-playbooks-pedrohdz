@@ -22,25 +22,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # FIXME - Turn this back on, or something like it.
-  #
-  # super-linter:
-  #   name: Super Linter
-  #   runs-on: ubuntu-latest
-  #   steps:
-  #     - name: Checkout code
-  #       uses: actions/checkout@v6
-  #       with:
-  #         # super-linter needs the full git history.
-  #         fetch-depth: 0
-  #
-  #     - name: Lint Code Base
-  #       uses: super-linter/super-linter@v9
-  #       env:
-  #         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-  #         VALIDATE_CHECKOV: false
-  #         VALIDATE_SHELL_SHFMT: false
-
   # The job ID is what branch protection matches: do not rename it.
   ci:
     runs-on: ubuntu-latest

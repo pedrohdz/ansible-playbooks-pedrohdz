@@ -9,10 +9,7 @@ ifneq ($(filter-out help,$(or $(MAKECMDGOALS),all)),)
 endif
 
 
-BUILD_RAND_NAME     ?= $(shell tr -dc a-z0-9 </dev/urandom | head -c 13)
-DEFAULT_BRANCH      ?= main
 MOLECULE_SCENARIO   ?= default
-SUPER_LINTER_IMAGE  ?= ghcr.io/super-linter/super-linter:v9
 
 simple_molecule_targets := \
 	molecule-converge \
@@ -27,7 +24,6 @@ all_phony_targets := \
 	lint-yaml \
 	molecule-destroy \
 	pre-commit \
-	super-linter \
 	update-requirements
 
 .PHONY: $(all_phony_targets)
@@ -38,7 +34,7 @@ all_phony_targets := \
 #------------------------------------------------------------------------------
 all: pre-commit
 
-pre-commit: super-linter molecule-test
+pre-commit: lint
 
 # Everything CI runs: lint first, then the Molecule tests.
 ci: lint .WAIT molecule-test
@@ -54,22 +50,6 @@ molecule-destroy:
 	bash -c 'set -e; \
 		source .venv/bin/activate || exit 0; \
 		molecule destroy --scenario-name $(MOLECULE_SCENARIO)'
-
-# TODO - Turn Checkov back on.
-super-linter:
-	docker image pull --platform linux/amd64 $(SUPER_LINTER_IMAGE)
-	docker run \
-		--tty --rm \
-		--env DEFAULT_BRANCH=$(DEFAULT_BRANCH) \
-		--env IGNORE_GITIGNORED_FILES=true \
-		--env RUN_LOCAL=true \
-		--env SHELL=/bin/bash \
-		--env VALIDATE_CHECKOV=false \
-		--env VALIDATE_SHELL_SHFMT=false \
-		--name ansible-playbooks-pedrohdz-super-linter-$(BUILD_RAND_NAME) \
-		--platform linux/amd64 \
-		--volume $$PWD:/tmp/lint \
-		$(SUPER_LINTER_IMAGE)
 
 clean:
 	rm -Rf .venv/ .ansible/

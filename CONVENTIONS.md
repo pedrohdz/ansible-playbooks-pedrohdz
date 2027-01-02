@@ -225,10 +225,9 @@ ansible.builtin.command:
 Use the Makefile targets as the canonical interface:
 
 - `make ci` (runs `lint`, then `molecule-test`; what CI runs)
-- `make pre-commit` (runs `super-linter` + `molecule-test`)
+- `make pre-commit` (runs `lint`; the fast check before a commit)
 - `make molecule-test`, `make molecule-converge`
   - `MOLECULE_SCENARIO=default make molecule-test`
-- `make super-linter`
 - `make update-requirements`
 - `make clean`
 
@@ -238,8 +237,6 @@ GitHub Actions runs:
 
 - `make ci`: `make lint` (ansible-lint and yamllint), then the Molecule
   tests on Ubuntu
-
-Super-Linter is currently disabled in the workflow.
 
 Keep CI green:
 

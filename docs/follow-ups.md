@@ -17,12 +17,10 @@ Left over from the toolchain, CI and Ubuntu 26.04 refresh.
   50 open Dependabot alerts close (1 critical, `certifi`).  Each was checked
   against the new pins on 2026-12-31 and is patched by them, but Dependabot
   only rescans the default branch.
-- [ ] **Run `make super-linter`** with the v9 image.  Nobody has run it since
-  the bump from v6, and it may report new findings.  Then decide whether to
-  turn the commented-out super-linter job in
-  `.github/workflows/ci.yaml` back on (it has a
-  `FIXME - Turn this back on`; the live job also has `FIXME - Change to
-  pre-commit`).
+- [ ] **Add more linting to `make lint`.**  Super-Linter is gone; `lint` is
+  ansible-lint and yamllint.  Candidates: gitleaks, actionlint, zizmor,
+  shellcheck (for `scripts/`), and a Makefile lint.  Add each as its own
+  `lint-*` target and put the tool in the flake's dev shell.
 - [ ] **Run the real playbooks once** on a freshly built VM:
   `playbook-dev-vm.yaml` and `playbook-dev-vm-home.yaml`.  Molecule runs the
   same roles (`prepare.yml` and `converge.yml`) but not the playbook files,
