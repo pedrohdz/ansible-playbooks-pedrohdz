@@ -115,3 +115,16 @@ Settled during the refresh, so they do not get re-argued.
   ever matter more than staying current.
 - **Upgrade Nix on existing hosts** in the role, for example with
   `nix upgrade-nix`, if hosts stop being rebuilt from scratch.
+
+
+## External dependencies
+
+Waiting on something outside this repo.  Remove the item when the work lands.
+
+- [ ] **Drop the `molecule-plugins` override** in
+  `nix/overlays/molecule-plugins.nix` once the locked nixpkgs has
+  `molecule-plugins` 26.11.0 or newer.  nixpkgs `nixos-26.11` ships 25.8.12.
+  The update PR is [NixOS/nixpkgs#540003](https://github.com/NixOS/nixpkgs/pull/540003)
+  (open since 2026-07-09, passed `nixpkgs-review`, not merged; the package has
+  no maintainer).  Check it when bumping `flake.lock` or moving to the next
+  nixpkgs release.  Then delete the file and its line in `flake.nix`.
