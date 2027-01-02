@@ -239,8 +239,7 @@ GitHub Actions runs:
 - `make ci`: `make lint` (ansible-lint and yamllint), then the Molecule
   tests on Ubuntu
 
-Super-Linter and the macOS (MacPorts) integration job are currently disabled
-in the workflow.
+Super-Linter is currently disabled in the workflow.
 
 Keep CI green:
 

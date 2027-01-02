@@ -69,48 +69,4 @@ jobs:
         run: |
           nix develop --command bash -c \
             'source .venv/bin/activate && make ci'
-
-  # integration-test-macports:
-  #   name: Macports integration tests
-  #   needs:
-  #     - molecule-test
-  #     - super-linter
-  #   runs-on: ${{ matrix.MACOS_WORKER_VERSION }}
-  #   strategy:
-  #     matrix:
-  #       MACOS_WORKER_VERSION:
-  #         - macos-13
-  #         - macos-14
-  #   env:
-  #     PY_COLORS: 'true'
-  #     ANSIBLE_FORCE_COLOR: 'true'
-  #   steps:
-  #     - uses: actions/checkout@v3
-  #
-  #     - name: Install MacPorts
-  #       run: |
-  #         "${GITHUB_WORKSPACE}/scripts/setup-macports.sh"
-  #       env:
-  #         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-  #
-  #     - name: Add MacPorts to the build PATH
-  #       run: |
-  #         {
-  #           echo '/opt/local/sbin'
-  #           echo '/opt/local/bin'
-  #           echo '/opt/local/libexec/gnubin'
-  #         } >> "$GITHUB_PATH"
-  #
-  #     - name: System information
-  #       run: |
-  #         echo PATH="$PATH"
-  #
-  #     - name: Set up Ansible & Molecule in a Python venv
-  #       run: |
-  #         "${GITHUB_WORKSPACE}/scripts/setup-local-ansible.sh"
-  #
-  #     - name: Run Ansible Playbook
-  #       run: |
-  #         source "${GITHUB_WORKSPACE}/.venv/bin/activate"
-  #         ansible-playbook playbook.yaml
 ...

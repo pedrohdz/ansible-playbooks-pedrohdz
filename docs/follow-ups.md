@@ -58,11 +58,14 @@ Left over from the toolchain, CI and Ubuntu 26.04 refresh.
   (`verify/nix.yml`).  `phdz_homeshick`, `phdz_nix_home_manager`,
   `phdz_gpg_keys`, `phdz_claude_code` and `phdz_secure_home` are only known to
   run without failing.
-- [ ] **Re-enable the macOS job** (`integration-test-macports`), or delete it.
-  It was commented out in `3bc08db` (2026-02-01) and the reason is not in the
-  commit message.  It is also stale: `actions/checkout@v3`, `macos-13` and
-  `macos-14` runners, a `playbook.yaml` that no longer exists, and
-  `needs: super-linter`.  Find out what failed first.
+- [ ] **Add macOS CI, using Nix.**  The old MacPorts job
+  (`integration-test-macports`) was commented out in `3bc08db` (2026-02-01)
+  and deleted along with MacPorts support.  Write the new job from scratch on
+  a current `macos-*` runner: install Nix, enter the dev shell, and run the
+  playbooks' Darwin paths.  Decide first what it should check, since
+  Molecule's containers are Linux-only: most likely the `phdz_defaults`
+  Darwin branches (`dscl`, `darwin.yaml`) and a converge of the roles that
+  apply to macOS.
 - [ ] **Python guard in `scripts/setup-local-ansible.sh`.**  `ansible-core`
   2.22 and `ansible` 15 need Python 3.13 or newer.  The script uses whatever
   `python` is first on `PATH` and fails halfway through `pip install` on an
