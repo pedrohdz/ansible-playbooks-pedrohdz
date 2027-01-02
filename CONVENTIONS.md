@@ -224,6 +224,7 @@ ansible.builtin.command:
 
 Use the Makefile targets as the canonical interface:
 
+- `make ci` (runs `lint`, then `molecule-test`; what CI runs)
 - `make pre-commit` (runs `super-linter` + `molecule-test`)
 - `make molecule-test`, `make molecule-converge`
   - `MOLECULE_SCENARIO=default make molecule-test`
@@ -235,8 +236,8 @@ Use the Makefile targets as the canonical interface:
 
 GitHub Actions runs:
 
-- `make lint` (ansible-lint and yamllint)
-- Molecule tests on Ubuntu
+- `make ci`: `make lint` (ansible-lint and yamllint), then the Molecule
+  tests on Ubuntu
 
 Super-Linter and the macOS (MacPorts) integration job are currently disabled
 in the workflow.

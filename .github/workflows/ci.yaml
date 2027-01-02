@@ -1,11 +1,25 @@
 ---
+# CI: the same gate as `make ci` locally, run inside the repo's dev shell.
+# No secrets and no write permissions, so pull requests from forks run this
+# too.  Do not switch to pull_request_target or add secrets without
+# rethinking that.
 name: Continuous Integration
 
 on:
-  push: {}
+  pull_request:
+  push:
+    branches:
+      - main
   # At 04:56 on Monday
   schedule:
     - cron: '56 4 * * 1'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   # FIXME - Turn this back on, or something like it.
@@ -27,16 +41,21 @@ jobs:
   #         VALIDATE_CHECKOV: false
   #         VALIDATE_SHELL_SHFMT: false
 
-  molecule-test:
-    name: Molecule Test
+  # The job ID is what branch protection matches: do not rename it.
+  ci:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
     env:
       ANSIBLE_FORCE_COLOR: 'true'
       PHDZ_NIX_HOME_MANAGER_HOSTNAME: github-action-runner
       PY_COLORS: 'true'
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install Nix
         uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c  # v32.1.1
@@ -45,16 +64,11 @@ jobs:
         run: |
           nix develop --command "${GITHUB_WORKSPACE}/scripts/setup-local-ansible.sh"
 
-      - name: Run pre-commit checks
-        run: |
-          # FIXME - Change to pre-commit
-          nix develop --command bash -c \
-            'source .venv/bin/activate && make lint'
-
-      - name: Test with molecule
+      # Lint, then the Molecule tests.
+      - name: Lint and test (make ci)
         run: |
           nix develop --command bash -c \
-            'source .venv/bin/activate && molecule test'
+            'source .venv/bin/activate && make ci'
 
   # integration-test-macports:
   #   name: Macports integration tests

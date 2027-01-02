@@ -20,7 +20,7 @@ Left over from the toolchain, CI and Ubuntu 26.04 refresh.
 - [ ] **Run `make super-linter`** with the v9 image.  Nobody has run it since
   the bump from v6, and it may report new findings.  Then decide whether to
   turn the commented-out super-linter job in
-  `.github/workflows/continuous-integration.yaml` back on (it has a
+  `.github/workflows/ci.yaml` back on (it has a
   `FIXME - Turn this back on`; the live job also has `FIXME - Change to
   pre-commit`).
 - [ ] **Run the real playbooks once** on a freshly built VM:

@@ -20,6 +20,7 @@ simple_molecule_targets := \
 
 all_phony_targets := \
 	$(simple_molecule_targets) \
+	ci \
 	clean \
 	lint \
 	lint-ansible \
@@ -38,6 +39,9 @@ all_phony_targets := \
 all: pre-commit
 
 pre-commit: super-linter molecule-test
+
+# Everything CI runs: lint first, then the Molecule tests.
+ci: lint .WAIT molecule-test
 
 $(simple_molecule_targets):
 	@echo MOLECULE_SCENARIO='$(MOLECULE_SCENARIO)'
