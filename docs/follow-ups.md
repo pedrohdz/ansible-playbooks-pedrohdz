@@ -81,6 +81,20 @@ Left over from the toolchain, CI and Ubuntu 26.04 refresh.
   `tree` callback deprecations (printed by ansible-core itself, not from this
   repo), and the `cryptography` DSA warning from `ansible/_internal/_ssh`.
   Nothing to do here until then.
+- [ ] `molecule` and `ansible-lint` print 94 `WARNING  Another version of
+  '<collection>' ... was found installed` lines per run, one per collection in
+  the `ansible` package.  Harmless: the same version is listed twice, from the
+  merged Nix Python environment (`python3-3.14.11-env/.../site-packages`,
+  symlinks) and from the real `python3.14-ansible-14.6.0/.../site-packages`
+  that ansible-core's wrapper also puts on `sys.path`.  `ansible-compat`
+  (`runtime.py`, `_parse_galaxy_collection_list`) compares the paths as text
+  and does not see that they resolve to the same directory.  Left alone on
+  purpose.  To fix: patch `ansible-compat` to skip a repeat when both paths
+  resolve to the same real path, carry it as an overlay in `nix/overlays/`,
+  and report it upstream.  Avoid setting `ANSIBLE_COLLECTIONS_SCAN_SYS_PATH`:
+  `molecule/default/molecule.yml` sets its own `ANSIBLE_COLLECTIONS_PATH`, and
+  that could hide `ansible.posix` from converge.  Clearing `PYTHONPATH` in the
+  dev shell quiets `ansible-lint` only.
 - [ ] The Molecule scenario has no `side_effect.yml` or `cleanup.yml`, so every
   run prints three "Missing playbook" warnings.  Left alone on purpose: see
   Decisions.
