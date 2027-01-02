@@ -1,3 +1,14 @@
+#------------------------------------------------------------------------------
+# Validate
+#------------------------------------------------------------------------------
+# Everything except `help` must run inside this repo's dev shell.
+ifneq ($(filter-out help,$(or $(MAKECMDGOALS),all)),)
+  ifndef ANSIBLE_PLAYBOOKS_PEDROHDZ_SHELL
+    $(error Not in the dev shell for this repo.  Run: nix develop)
+  endif
+endif
+
+
 BUILD_RAND_NAME     ?= $(shell tr -dc a-z0-9 </dev/urandom | head -c 13)
 DEFAULT_BRANCH      ?= main
 MOLECULE_SCENARIO   ?= default

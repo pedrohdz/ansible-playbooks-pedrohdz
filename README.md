@@ -68,6 +68,10 @@ This section helps contributors set up a local development and testing
 environment.
 
 ```shell
+# Enter the dev shell (make and Python).  Needed for every make target
+# except `make help`.  To keep your own shell: nix develop --command zsh
+nix develop
+
 ./scripts/setup-local-ansible.sh
 
 py-activate
